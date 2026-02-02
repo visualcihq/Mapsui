@@ -65,6 +65,9 @@ public class RasterizingTileSource : ILocalTileSource, ILayerFeatureInfo
 
     public async Task<byte[]?> GetTileAsync(TileInfo tileInfo)
     {
+        if (_layer.Extent?.ToExtent().Intersects(tileInfo.Extent) != true)
+            return null;
+
         var index = tileInfo.Index;
         var result = PersistentCache.Find(index);
         if (result == null)
