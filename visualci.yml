@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://visualci.com/visualci.schema.json
+project: visualcihq/mapsui
+threshold:
+  "*": 0.1
+  # Where the city labels overlap, a few edge pixels come out differently between runs.
+  "ShapefileSample.Regression": 0.3

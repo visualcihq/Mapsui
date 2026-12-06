@@ -1,0 +1,44 @@
+name: VisualCI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rendering:
+    # The map regression tests are an STA fixture, which NUnit runs only on Windows
+    # (upstream's Linux and macOS jobs run 30 tests, Windows 162).
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            10.0.4xx
+            9.0.x
+      - name: Build the rendering tests
+        run: dotnet build --configuration Debug Tests/Mapsui.Rendering.Skia.Tests/Mapsui.Rendering.Skia.Tests.csproj
+      - name: Run the rendering tests (as CI does)
+        # The tests write every render to GeneratedRegression before comparing it, so a failing
+        # comparison still leaves its image; VisualCI does the comparing.
+        run: |
+          dotnet test Tests/Mapsui.Rendering.Skia.Tests/bin/Debug/net9.0/Mapsui.Rendering.Skia.Tests.dll \
+            --blame-hang-timeout:60s || echo "Some comparisons failed; VisualCI shows the images"
+      - name: Collect the renders
+        run: |
+          mkdir -p visualci-shots
+          cp Tests/Mapsui.Rendering.Skia.Tests/bin/Debug/net9.0/Resources/Images/GeneratedRegression/*.png visualci-shots/
+          # This sample tints the map with a random colour on every run.
+          rm visualci-shots/PartialRefreshWidgetSample.Regression.png
+          # This sample draws live OpenStreetMap tiles, whose labels change between runs.
+          rm visualci-shots/CustomLayerMatrixSample.Regression.png
+          ls visualci-shots | wc -l
+      - uses: DocSpring/visualci/clients/github-action@v0.2.35
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-shots
